@@ -1,0 +1,10 @@
+{
+  "source_file": "05_04slmH2_06slmCH4_01slmAr_050mbar_0700W.sif",
+  "power_W": 700,
+  "pressure_mbar": 50,
+  "H2_in_slm": 4,
+  "CH4_in_slm": 6,
+  "T_K": 2104.715506295577,
+  "T_err_K": 20.2868940129235,
+  "A_bg": 0.3633810542130625
+}

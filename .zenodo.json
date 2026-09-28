@@ -1,0 +1,27 @@
+{
+  "title": "Data and code for: Understanding methane coupling performance in microwave plasma from in situ gas temperature measurements",
+  "upload_type": "dataset",
+  "description": "<p>Measurement data (Raman gas temperature profiles, gas chromatography results), chemical kinetic model results and the code to reproduce all figures and tables of: M.D. Ruijzendaal, M.L. Azevedo, H. Valiya Parambath, X. Wang, G.J. van Rooij and N. den Harder, \"Understanding methane coupling performance in microwave plasma from in situ gas temperature measurements\", submitted to Plasma Sources Science and Technology.</p><p>Code: MIT license. Data: CC BY 4.0.</p>",
+  "creators": [
+    {
+      "name": "Ruijzendaal, Martijn Daan",
+      "affiliation": "Maastricht University",
+      "orcid": "0009-0008-1124-1420"
+    }
+  ],
+  "license": "mit-license",
+  "keywords": [
+    "methane coupling",
+    "microwave plasma",
+    "Raman scattering",
+    "gas temperature",
+    "acetylene"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/Brightsite-Plasmalab/CH4-coupling-temperature-performance",
+      "relation": "isSupplementTo",
+      "resource_type": "software"
+    }
+  ]
+}

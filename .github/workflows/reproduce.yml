@@ -1,0 +1,21 @@
+name: reproduce
+
+# Regenerates all figures from the data, to check that the repository still reproduces them.
+# The chemical kinetic model is not run here: its chemistry set may not be redistributed.
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  figures:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+      - run: uv run reproduce.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: figures
+          path: output/

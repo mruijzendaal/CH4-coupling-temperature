@@ -1,0 +1,40 @@
+cff-version: 1.2.0
+message: "If you use this data or software, please cite both the dataset and the article."
+title: "Data and code for: Understanding methane coupling performance in microwave plasma from in situ gas temperature measurements"
+type: dataset
+authors:
+  - family-names: Ruijzendaal
+    given-names: Martijn Daan
+    orcid: "https://orcid.org/0009-0008-1124-1420"
+    affiliation: "Circular Chemical Engineering, Maastricht University"
+license: MIT
+version: "1.0.0"
+# doi: add the Zenodo concept DOI here after the first release
+repository-code: "https://github.com/Brightsite-Plasmalab/CH4-coupling-temperature-performance"
+keywords:
+  - methane coupling
+  - microwave plasma
+  - Raman scattering
+  - gas temperature
+  - acetylene
+preferred-citation:
+  type: article
+  title: "Understanding methane coupling performance in microwave plasma from in situ gas temperature measurements"
+  authors:
+    - family-names: Ruijzendaal
+      given-names: M. D.
+      orcid: "https://orcid.org/0009-0008-1124-1420"
+    - family-names: Azevedo
+      given-names: M. L.
+    - family-names: Valiya Parambath
+      given-names: H.
+    - family-names: Wang
+      given-names: X.
+    - family-names: van Rooij
+      given-names: G. J.
+    - family-names: den Harder
+      given-names: N.
+  journal: "Plasma Sources Science and Technology"
+  year: 2026
+  status: submitted
+  # doi: add the article DOI after publication

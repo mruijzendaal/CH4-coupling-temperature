@@ -1,0 +1,36 @@
+[project]
+name = "ch4-coupling-temperature-performance"
+version = "1.0.0"
+description = "Data and code for: Understanding methane coupling performance in microwave plasma from in situ gas temperature measurements"
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "Martijn Daan Ruijzendaal", email = "martijn.ruijzendaal@maastrichtuniversity.nl" }]
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "lmfit==1.3.4",
+    "matplotlib==3.10.8",
+    "numpy==2.4.3",
+    "pandas==3.0.1",
+    "scipy==1.17.0",
+    "toddler==0.1.1",
+    "wedme-plots==2.0.6",
+]
+
+[project.optional-dependencies]
+# Only needed to re-run the chemical kinetic model (Table 1, and the shaded areas in Fig. 7)
+model = [
+    "cantera==3.2.0",
+    "pyyaml==6.0.3",
+    "tqdm",
+    "yamlcore==0.0.4",
+]
+
+[dependency-groups]
+dev = ["ipykernel"]
+
+[build-system]
+requires = ["uv_build>=0.9,<0.10"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "ch4_coupling"
