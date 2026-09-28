@@ -7,21 +7,16 @@ license = "MIT"
 authors = [{ name = "Martijn Daan Ruijzendaal", email = "martijn.ruijzendaal@maastrichtuniversity.nl" }]
 requires-python = ">=3.13,<3.14"
 dependencies = [
+    "cantera==3.2.0",
     "lmfit==1.3.4",
     "matplotlib==3.10.8",
     "numpy==2.4.3",
     "pandas==3.0.1",
+    "pyyaml==6.0.3",
     "scipy==1.17.0",
     "toddler==0.1.1",
-    "wedme-plots==2.0.6",
-]
-
-[project.optional-dependencies]
-# Only needed to re-run the chemical kinetic model (Table 1, and the shaded areas in Fig. 7)
-model = [
-    "cantera==3.2.0",
-    "pyyaml==6.0.3",
     "tqdm",
+    "wedme-plots==2.0.6",
     "yamlcore==0.0.4",
 ]
 

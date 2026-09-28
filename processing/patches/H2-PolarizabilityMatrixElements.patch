@@ -1,0 +1,18 @@
+Binary files base/H2-PolarizabilityMatrixElements/src/h2_rovib_me/.DS_Store and src/H2-PolarizabilityMatrixElements/src/h2_rovib_me/.DS_Store differ
+Binary files base/H2-PolarizabilityMatrixElements/src/h2_rovib_me/data/.DS_Store and src/H2-PolarizabilityMatrixElements/src/h2_rovib_me/data/.DS_Store differ
+Binary files base/H2-PolarizabilityMatrixElements/src/h2_rovib_me/data/H2_53200nm_aniso.pkl and src/H2-PolarizabilityMatrixElements/src/h2_rovib_me/data/H2_53200nm_aniso.pkl differ
+Binary files base/H2-PolarizabilityMatrixElements/src/h2_rovib_me/data/H2_53200nm_iso.pkl and src/H2-PolarizabilityMatrixElements/src/h2_rovib_me/data/H2_53200nm_iso.pkl differ
+Binary files base/H2-PolarizabilityMatrixElements/src/h2_rovib_me/data/H2_53208nm_aniso.pkl and src/H2-PolarizabilityMatrixElements/src/h2_rovib_me/data/H2_53208nm_aniso.pkl differ
+Binary files base/H2-PolarizabilityMatrixElements/src/h2_rovib_me/data/H2_53208nm_iso.pkl and src/H2-PolarizabilityMatrixElements/src/h2_rovib_me/data/H2_53208nm_iso.pkl differ
+Binary files base/H2-PolarizabilityMatrixElements/src/h2_rovib_me/data/untitled folder/.DS_Store and src/H2-PolarizabilityMatrixElements/src/h2_rovib_me/data/untitled folder/.DS_Store differ
+--- base/H2-PolarizabilityMatrixElements/pyproject.toml	2026-07-23 10:56:38
++++ src/H2-PolarizabilityMatrixElements/pyproject.toml	2026-08-18 16:21:29
+@@ -26,7 +26,7 @@
+ # package-data = {"sample" = ["*.dat"]}
+ 
+ dependencies = [
+-  "numpy", "scipy"
++  "numpy==2.2.1", "scipy"
+ ]
+ 
+ [dependency-groups]

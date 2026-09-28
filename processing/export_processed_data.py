@@ -5,13 +5,15 @@ reproduce the figures, and it cannot be run without the original working directo
 of the author (which contains the pickled intermediate results listed below).
 
 Usage:
-    uv run processing/export_processed_data.py /path/to/original/CH4_H2
+    uv run processing/export_processed_data.py /path/to/original/CH4_H2 [/path/to/refit/99_results_raman.pkl]
 
 Inputs (relative to the original working directory):
     experiment_2026/260416_1d/99_results_raman.pkl   Raman temperature profiles (process_raman_2026.py)
     experiment_2026/260416_1d/GC/99_results_gc.pkl   GC analysis results (process_gc_2026.py)
     results_processed/Raman.pkl                      2025 Raman fits, source of the Fig. 2 spectrum
-    model_bypass_sweep_C2H2_2_20.pkl                 Model sweep (scripts/model_bypass_sweep.py)
+    model_bypass_sweep_C2H2_2_20.pkl                 Model sweep (model/bypass_sweep.py)
+and, optionally, the output of a refit with the current `process_raman_2026.py`, which also
+contains the spectra (`data/raman_spectra.csv`).
 """
 
 import json
@@ -129,9 +131,40 @@ def export_model_sweep(dir_orig: Path):
     print(f"Model: {len(out)} cases, {out['T_core_K'].isna().sum()} failed")
 
 
+def export_raman_spectra(f_refit: Path):
+    """Spectra at every radial position of every run, from the output of process_raman_2026.py."""
+    df = pd.read_pickle(f_refit)
+    parts = []
+    for _, run in df.iterrows():
+        run_id = int(run["path"].split("_")[0])
+        for r_mm, s in run["spectra"].items():
+            parts.append(
+                pd.DataFrame(
+                    {
+                        "run_id": run_id,
+                        "r_mm": float(r_mm),
+                        "wavelength_nm": s["wavelength_nm"],
+                        "I_raw": s["I_perp"],
+                        "I_bg": s["I_bg"],
+                        "I_bg_removed": s["I_perp"] - s["I_bg"],
+                        "I_fit": s["I_fit"],
+                        "I_fit_bg_removed": s["I_fit"] - s["I_bg"],
+                        "I_perp_counts": s["I_perp_counts"],
+                        "I_par_counts": s["I_par_counts"],
+                    }
+                )
+            )
+    out = pd.concat(parts).sort_values(["run_id", "r_mm", "wavelength_nm"], kind="stable")
+    out.to_csv(DIR_DATA / "raman_spectra.csv", index=False, float_format="%.6g")
+    print(f"Spectra: {out.groupby(['run_id', 'r_mm']).ngroups} spectra, {len(out)} rows")
+
+
 if __name__ == "__main__":
     dir_orig = Path(sys.argv[1])
     export_raman_profiles(dir_orig)
     export_gc_results(dir_orig)
     export_raman_spectrum(dir_orig)
     export_model_sweep(dir_orig)
+    if len(sys.argv) > 2:
+        # Output of `process_raman_2026.py`, which also contains the spectra
+        export_raman_spectra(Path(sys.argv[2]))

@@ -1,12 +1,12 @@
 # %% [markdown]
 # # Model: bypass fraction sweep (shaded areas in Figure 7)
 # Runs the two-reactor model for 50 pressures (50 - 200 mbar) and 100 bypass fractions, at
-# the other default parameters of Table 1. Writes `output/model/bypass_sweep.csv`, which has
-# the same format as `data/model/bypass_sweep.csv`. Failed cases (no steady state within 20 s)
-# are NaN.
+# the other default parameters of Table 1. Writes `output/model/bypass_sweep_<mechanism>.csv`,
+# which has the same format as `data/model/bypass_sweep.csv`. Failed cases (no steady state
+# within 20 s) are NaN.
 #
-# Takes about 30 min on a 12-core laptop. Requires `uv sync --extra model` and the mechanism
-# (see README.md).
+# Uses the chemistry set of Wang et al. if present in `mechanism/` (as in the paper), and
+# GRI-Mech 3.0 otherwise (see README.md). Takes about 30 min on a 12-core laptop.
 
 # %%
 import numpy as np
@@ -42,5 +42,5 @@ if __name__ == "__main__":
         }
     )
     (DIR_OUTPUT / "model").mkdir(parents=True, exist_ok=True)
-    out.to_csv(DIR_OUTPUT / "model" / "bypass_sweep.csv", index=False, float_format="%.10g")
+    out.to_csv(DIR_OUTPUT / "model" / f"bypass_sweep_{m.mechanism_name(mechanism)}.csv", index=False, float_format="%.10g")
     print(f"{len(out)} cases, {out['T_core_K'].isna().sum()} failed")

@@ -6,11 +6,12 @@
 # largest deviation within a temperature window is expressed relative to the average
 # default efficiency in that window.
 #
-# Writes `output/table1_model_sensitivity.csv`. Requires `uv sync --extra model` and the
-# mechanism (see README.md).
+# Writes `output/table1_model_sensitivity_<mechanism>.csv`. Uses the chemistry set of Wang et
+# al. if present in `mechanism/` (as in the paper), and GRI-Mech 3.0 otherwise (see README.md).
 #
 # NOTE: this script does NOT reproduce the values in Table 1 of the submitted manuscript; the
-# code state that produced them has not been preserved. Result of this script (efficiency, %):
+# code state that produced them has not been preserved. Result of this script with the
+# chemistry set of Wang et al. (efficiency, %):
 #
 #   T window [K]  Power  Flow rate  CH4 fraction  V_core  V_effluent  Pressure
 #   2100-2500         9         18            12      13           1        24
@@ -104,4 +105,5 @@ if __name__ == "__main__":
     print("max |Δη/η0| [%]" + (" (with original CH4 fraction bug)" if original_ch4_bug else ""))
     print(table.to_string())
     DIR_OUTPUT.mkdir(exist_ok=True)
-    table.to_csv(DIR_OUTPUT / ("table1_model_sensitivity" + ("_original_ch4_bug" if original_ch4_bug else "") + ".csv"))
+    name = f"table1_model_sensitivity_{m.mechanism_name(mechanism)}" + ("_original_ch4_bug" if original_ch4_bug else "")
+    table.to_csv(DIR_OUTPUT / f"{name}.csv")

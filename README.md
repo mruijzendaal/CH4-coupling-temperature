@@ -34,8 +34,9 @@ cell by cell, like a notebook. Select the `.venv` interpreter after running `uv 
 | Fig. 2 | `figures/fig2_raman_spectrum.py` | `fig2_raman_spectrum.pdf` |
 | Fig. 3–6 | `figures/fig3to6_parameter_scans.py` | `fig{3,4,5,6}{a,b}_*.pdf` |
 | Fig. 7 | `figures/fig7_performance_vs_temperature.py` | `fig7{a,b}_*.pdf` |
-| Table 1 | `model/sensitivity_table1.py` | `table1_model_sensitivity.csv` |
-| Model results in Fig. 7 | `model/bypass_sweep.py` | `model/bypass_sweep.csv` |
+| — (Raman spectra behind Figs. 3–7) | `figures/raman_spectra.py` | `raman_spectra/run<NN>.pdf` |
+| Table 1 | `model/sensitivity_table1.py` | `table1_model_sensitivity_<mechanism>.csv` |
+| Model results in Fig. 7 | `model/bypass_sweep.py` | `model/bypass_sweep_<mechanism>.csv` |
 
 ```
 data/          Measurement data and model results (CSV); see data/README.md
@@ -46,7 +47,7 @@ src/ch4_coupling/
     plotting.py  Shared plotting functions
     model.py     The two-reactor model (Section 2.4)
 processing/    Provenance: how data/ was obtained from the raw measurements
-mechanism/     Place the chemistry set here to re-run the model (not included, see below)
+mechanism/     Chemistry set of the model (see below)
 reproduce.py   Runs everything
 ```
 
@@ -55,18 +56,23 @@ reproduce.py   Runs everything
 Figure 7 uses the stored model results in `data/model/bypass_sweep.csv`, so the model does not
 need to be run to reproduce the figures. To re-run it (Table 1 and the model results of Fig. 7):
 
-1. Obtain the chemistry set of Wang et al. ([Fuel 387, 134407, 2025](https://doi.org/10.1016/j.fuel.2025.134407))
-   as Cantera YAML file `DLR_3.yaml` from its authors, and place it in `mechanism/`. Its license
-   does not allow redistribution, so it is not included here; see `mechanism/README.md`.
-2. Run
-   ```bash
-   uv run --extra model reproduce.py --model
-   ```
-   The bypass sweep takes about 30 minutes on a 12-core laptop, and writes to `output/model/`
-   so that it does not overwrite the stored results. Cases that do not reach steady state within
-   20 s of computation time are discarded, so which of the slowest cases succeed depends slightly
-   on the machine and its load (about 2% of the cases); all cases that succeed agree with the
-   stored results to within 1e-8.
+```bash
+uv run reproduce.py --model
+```
+
+This takes about 35 minutes on a 12-core laptop (15 minutes with GRI-Mech 3.0, see below), and
+writes to `output/model/` so that it does not overwrite the stored results.
+
+**Chemistry set.** The results in the paper were obtained with the chemistry set of Wang et al.
+([Fuel 387, 134407, 2025](https://doi.org/10.1016/j.fuel.2025.134407)). Its license does not
+allow redistribution, so it is not included here. Without it, the model uses GRI-Mech 3.0, which
+is included with Cantera; the results then differ from those in the paper. To use the chemistry
+set of the paper, obtain `DLR_3.yaml` from its authors and place it in `mechanism/` (see
+`mechanism/README.md`). Output files are labeled with the mechanism used (`_DLR_3` or `_gri30`).
+
+With the chemistry set of the paper, all cases agree with the stored results to within 1e-8.
+Cases that do not reach steady state within 20 s of computation time are discarded, so which of
+the slowest cases succeed depends slightly on the machine and its load (about 2% of the cases).
 
 ## Data
 

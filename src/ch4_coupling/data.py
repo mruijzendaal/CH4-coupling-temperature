@@ -51,3 +51,9 @@ def load_model_sweep():
     for column in ["bypass_fraction", "T_core_K", "SER_C2H2_kWhpkg", "efficiency_pct"]:
         grid[column] = sweep[column].to_numpy().reshape(len(pressures), -1)
     return grid
+
+
+def load_raman_spectra() -> pd.DataFrame:
+    """Raman spectra behind every temperature in `raman_temperature_profiles.csv`: one row per
+    run, radial position and wavelength (see data/README.md)."""
+    return pd.read_csv(DIR_DATA / "raman_spectra.csv")

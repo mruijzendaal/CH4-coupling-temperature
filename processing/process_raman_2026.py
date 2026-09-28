@@ -9,9 +9,9 @@ available from the author on request) and the in-house packages
 Note that the `labctl` package on PyPI is an unrelated project.
 
 Usage:
-    python processing/process_raman_2026.py /path/to/260416_1d
-Writes `99_results_raman.pkl` into that directory, which `export_processed_data.py` converts
-to `data/raman_temperature_profiles.csv`.
+    python processing/process_raman_2026.py /path/to/260416_1d /path/to/output_dir
+Writes `99_results_raman.pkl` into the output directory, which `export_processed_data.py`
+converts to `data/raman_temperature_profiles.csv` and `data/raman_spectra.csv`.
 """
 
 import sys
@@ -57,6 +57,7 @@ def create_fit():
 
 if __name__ == "__main__":
     dir_data = Path(sys.argv[1])
+    dir_out = Path(sys.argv[2])
     fit = create_fit()
 
     # Step 1: determine the line shape and wavelength axis on a spectrum with a strong signal
@@ -77,6 +78,7 @@ if __name__ == "__main__":
         x = info["translation_loc"]
         T = np.zeros_like(x, dtype=float)
         T_err = np.zeros_like(x, dtype=float)
+        spectra = {}
 
         for i, xi in enumerate(x):
             s_hor, s_ver = get_spectra(results, xi)
@@ -98,7 +100,19 @@ if __name__ == "__main__":
             fitresults = fit.fit(MeasurementSpectrum(s_ver))
             T[i] = fitresults.T
             T_err[i] = fitresults.T_err
+            # Spectra on the corrected wavelength axis of the fit. The ⟂ spectrum is normalized to
+            # its maximum; the ∥ spectrum (the non-Raman background) is scaled by the fitted A_bg.
+            data = fitresults.to_dict()
+            spectra[xi] = {
+                "wavelength_nm": data["data"]["lambda"],
+                "I_perp": data["data"]["data"],
+                "I_bg": s_hor.c.normalize(axis=0).sdata * fitresults.fit_params["A_bg"].value,
+                "I_fit": data["fit"]["data"],
+                "I_perp_counts": data["data_orig"]["data"],
+                "I_par_counts": s_hor.sdata,
+            }
 
-        meas.append({"path": measurement.stem, "P": P, "slmH2": slmH2, "slmCH4": slmCH4, "p": p, "x": x, "T": T, "T_err": T_err})
+        meas.append({"path": measurement.stem, "P": P, "slmH2": slmH2, "slmCH4": slmCH4, "p": p, "x": x, "T": T, "T_err": T_err, "spectra": spectra})
 
-    toddler.files.saving.save_to_pkl(pd.DataFrame(meas), dir_data / "99_results_raman.pkl")
+    dir_out.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame(meas).to_pickle(dir_out / "99_results_raman.pkl")

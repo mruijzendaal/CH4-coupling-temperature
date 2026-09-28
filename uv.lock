@@ -82,20 +82,16 @@ name = "ch4-coupling-temperature-performance"
 version = "1.0.0"
 source = { editable = "." }
 dependencies = [
+    { name = "cantera" },
     { name = "lmfit" },
     { name = "matplotlib" },
     { name = "numpy" },
     { name = "pandas" },
+    { name = "pyyaml" },
     { name = "scipy" },
     { name = "toddler" },
-    { name = "wedme-plots" },
-]
-
-[package.optional-dependencies]
-model = [
-    { name = "cantera" },
-    { name = "pyyaml" },
     { name = "tqdm" },
+    { name = "wedme-plots" },
     { name = "yamlcore" },
 ]
 
@@ -106,19 +102,18 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "cantera", marker = "extra == 'model'", specifier = "==3.2.0" },
+    { name = "cantera", specifier = "==3.2.0" },
     { name = "lmfit", specifier = "==1.3.4" },
     { name = "matplotlib", specifier = "==3.10.8" },
     { name = "numpy", specifier = "==2.4.3" },
     { name = "pandas", specifier = "==3.0.1" },
-    { name = "pyyaml", marker = "extra == 'model'", specifier = "==6.0.3" },
+    { name = "pyyaml", specifier = "==6.0.3" },
     { name = "scipy", specifier = "==1.17.0" },
     { name = "toddler", specifier = "==0.1.1" },
-    { name = "tqdm", marker = "extra == 'model'" },
+    { name = "tqdm" },
     { name = "wedme-plots", specifier = "==2.0.6" },
-    { name = "yamlcore", marker = "extra == 'model'", specifier = "==0.0.4" },
+    { name = "yamlcore", specifier = "==0.0.4" },
 ]
-provides-extras = ["model"]
 
 [package.metadata.requires-dev]
 dev = [{ name = "ipykernel" }]

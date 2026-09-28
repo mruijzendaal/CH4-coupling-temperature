@@ -1,0 +1,329 @@
+diff -ruN --exclude __pycache__ --exclude *.egg-info --exclude build base/ramlab/src/ramlab/__init__.py src/ramlab/src/ramlab/__init__.py
+--- base/ramlab/src/ramlab/__init__.py	2025-07-25 09:50:15
++++ src/ramlab/src/ramlab/__init__.py	2025-09-04 09:56:13
+@@ -1,7 +1,6 @@
+ import ramlab.display as display
+ import ramlab.fit as fit
+ import ramlab.hitran as hitran
+-import ramlab.linelist as linelist
+ import ramlab.molecules as molecules
+ import ramlab.raman as raman
+ import ramlab.simulate as simulate
+diff -ruN --exclude __pycache__ --exclude *.egg-info --exclude build base/ramlab/src/ramlab/display/__init__.py src/ramlab/src/ramlab/display/__init__.py
+--- base/ramlab/src/ramlab/display/__init__.py	2025-07-25 09:50:15
++++ src/ramlab/src/ramlab/display/__init__.py	2026-05-01 08:40:32
+@@ -13,13 +13,18 @@
+     )
+ 
+     plt.plot(
+-        fitresults["data"]["lambda"], fitresults["data"]["data"], "r.-", label="Data"
+-    )
+-    plt.plot(
+         fitresults["fit"]["lambda"],
+         fitresults["fit"]["data"],
+-        "k-",
++        "r-",
++        linewidth=0.8,
+         label=rf"Fit ($T={T_str} \pm {T_stderr_str}$)",
++    )
++    plt.plot(
++        fitresults["data"]["lambda"],
++        fitresults["data"]["data"],
++        "k.",
++        label="Data",
++        linewidth=1,
+     )
+     plt.xlabel("Wavelength [nm]")
+     plt.ylabel("Intensity [a.u.]")
+diff -ruN --exclude __pycache__ --exclude *.egg-info --exclude build base/ramlab/src/ramlab/fit/modifiers.py src/ramlab/src/ramlab/fit/modifiers.py
+--- base/ramlab/src/ramlab/fit/modifiers.py	2025-07-25 09:50:15
++++ src/ramlab/src/ramlab/fit/modifiers.py	2026-05-01 08:54:17
+@@ -49,7 +49,17 @@
+         else:
+             return None
+ 
++    @staticmethod
++    def apply_all(
++        measurement: MeasurementSpectrum,
++        modifiers: List["MeasurementModifier"],
++        pars: Parameters,
++    ):
++        for modifier in modifiers:
++            measurement = modifier.apply_and_modify(measurement, pars)
++        return measurement
+ 
++
+ class WavelengthAxisCorrection(MeasurementModifier):
+     order: int
+     coefficients: Union[List[float], None]
+@@ -129,6 +139,85 @@
+         return measurement
+ 
+ 
++class FixedWavelengthAxisCorrection(MeasurementModifier):
++    order: int
++    coefficients: Union[List[float], None]
++    vary: Union[List[bool], bool, None]
++    lambda_ref: float
++
++    VARY_NAME = "vary_wl"
++
++    def __init__(self, order, lambda_ref, initial_values=None, vary_wl=None):
++        self.order = order
++        self.lambda_ref = lambda_ref
++
++        if initial_values is None:
++            initial_values = []
++
++        coefficient_names = self.get_parameter_names()
++        self.apply(
++            None,
++            **{
++                coefficient_names[i]: (
++                    initial_values[i] if i < len(initial_values) else 0
++                )
++                for i in range(order + 1)
++            },
++            vary=vary_wl,
++        )
++
++    @override
++    def add_parameters(self, pars: Parameters):
++        for i in range(self.order + 1):
++            pars.add(
++                self.get_parameter_names()[i],
++                value=self.coefficients[i],
++                min=-3,
++                max=3,
++                vary=self.vary[i],
++            )
++
++    @override
++    def get_parameter_names(self):
++        return [f"lambda_correction_{i:d}" for i in range(self.order + 1)]
++
++    @override
++    def apply(self, pars: Parameters, **kwargs):
++        self.coefficients = []
++
++        for i in range(self.order + 1):
++            coefficient_i = self._get_parameter(
++                pars, kwargs, self.get_parameter_names()[i], allow_none=True
++            )
++            self.coefficients.append(coefficient_i)
++
++        if kwargs.get(self.VARY_NAME) is None:
++            vary = True
++        else:
++            vary = kwargs.get(self.VARY_NAME)
++        if type(vary) is bool:
++            vary = [vary] * (self.order + 1)
++        if len(vary) != self.order + 1:
++            # Pad with True's
++            vary = vary + [True] * (self.order + 1 - len(vary))
++        self.vary = vary
++
++        return self
++
++    @override
++    def modify(self, measurement: MeasurementSpectrum):
++        lambda_relative = measurement.data.lambda_ - self.lambda_ref
++
++        corr = np.zeros_like(measurement.data.lambda_)
++
++        for i in range(self.order + 1):
++            corr += self.coefficients[i] * (lambda_relative**i)
++
++        measurement.data.lambda_ = measurement.data.lambda_ + corr
++
++        return measurement
++
++
+ class BackgroundCorrection(MeasurementModifier):
+     order: int
+     coefficients: Union[List[float], None]
+@@ -207,6 +296,31 @@
+ 
+         measurement.data.data = measurement.data.data + corr
+ 
++        return measurement
++
++
++class StaticMeasurementModifier(MeasurementModifier):
++    def add_parameters(self, pars: Parameters):
++        pass
++
++    def get_parameter_names(self):
++        return []
++
++    def apply(self, pars: Parameters, **kwargs):
++        pass
++
++
++class MaskModifier(StaticMeasurementModifier):
++    mask: Union[np.ndarray, None]
++
++    def __init__(self, mask=None):
++        self.mask = mask
++
++    @override
++    def modify(self, measurement: MeasurementSpectrum):
++        if self.mask is not None:
++            measurement.data.data = measurement.data.data[self.mask]
++            measurement.data.lambda_ = measurement.data.lambda_[self.mask]
+         return measurement
+ 
+ 
+diff -ruN --exclude __pycache__ --exclude *.egg-info --exclude build base/ramlab/src/ramlab/fit/recipe.py src/ramlab/src/ramlab/fit/recipe.py
+--- base/ramlab/src/ramlab/fit/recipe.py	2025-07-25 09:50:15
++++ src/ramlab/src/ramlab/fit/recipe.py	2026-09-28 21:16:15
+@@ -51,7 +51,10 @@
+         """
+         I_meas = meas.c.normalize(axis=0).sdata
+         I_sim = self.make(pars, meas)
+-        return (I_meas - I_sim) ** 2
++        res = I_meas - I_sim
++        weights = 1 / np.sqrt(I_meas)
++        res = res * weights
++        return res[~np.isnan(res)] ** 1
+ 
+     def apply_parameters(self, pars: Parameters, **kwargs):
+         pass
+@@ -113,15 +116,12 @@
+         A = pars["A"]
+         T_dict = {name: pars[name] for name in self._get_temperature_names()}
+ 
+-        meas = MeasurementSpectrum(meas)
+-        for mod in self.meas_modifiers:
+-            meas = mod.apply_and_modify(meas, pars)
++        # Apply the measurement modifiers, e.g. wavelength correction
++        meas = MeasurementModifier.apply_all(
++            MeasurementSpectrum(meas), self.meas_modifiers, pars
++        ).data
+ 
+-        meas = meas.data
+-
+-        dnu_meas = (meas.dnu() / 1e2,)
+-        lambda_meas = meas.lambdanm
+-
++        # Calculate the stick spectrum
+         I_var = self.molecule.get_intensity_variable(self.transitions, **T_dict)
+         I_stick_sim = (self.I_const) * I_var
+         I_stick_sim /= np.nanmax(I_stick_sim)
+@@ -130,13 +130,16 @@
+         dnu_scat = 1 / 532e-9 - dnu_stick * 1e2
+         lambda_stick = 1e9 / dnu_scat
+ 
++        # Simulate the spectrum
++        dnu_meas = (meas.dnu() / 1e2,)
++        lambda_meas = meas.lambdanm
+         self.lineshape.apply(pars)
+-
+         I_sim_broad = self.simulation_method.simulate(
+             lambda_meas, lambda_stick, I_stick_sim, self.lineshape
+         )
+         I_sim_broad *= A / np.nanmax(I_sim_broad)
+ 
++        # Apply the fit modifiers
+         sim = MeasurementSpectrum(Spectrum(data=I_sim_broad, lambda_=lambda_meas))
+         for mod in self.fit_modifiers:
+             sim = mod.apply_and_modify(sim, pars)
+diff -ruN --exclude __pycache__ --exclude *.egg-info --exclude build base/ramlab/src/ramlab/fit/recipe_unpolarised_bg.py src/ramlab/src/ramlab/fit/recipe_unpolarised_bg.py
+--- base/ramlab/src/ramlab/fit/recipe_unpolarised_bg.py	2025-07-25 09:50:15
++++ src/ramlab/src/ramlab/fit/recipe_unpolarised_bg.py	2026-04-17 09:18:26
+@@ -18,8 +18,8 @@
+         elif self.s_hor is None:
+             raise ValueError("No horizontal spectrum given")
+ 
+-        self.fitparameters["A"].set(value=1, min=0.1, max=1.1, vary=True)
+-        self.fitparameters.add("A_bg", value=1e-5, min=0, max=1, vary=True)
++        self.fitparameters["A"].set(value=1, min=0.1, max=1.5, vary=True)
++        self.fitparameters.add("A_bg", value=1e-5, min=-1.5, max=1.5, vary=True)
+ 
+     @override
+     def make(self, pars: Parameters, meas: MeasurementSpectrum):
+diff -ruN --exclude __pycache__ --exclude *.egg-info --exclude build base/ramlab/src/ramlab/molecules/H2.py src/ramlab/src/ramlab/molecules/H2.py
+--- base/ramlab/src/ramlab/molecules/H2.py	2025-07-25 09:50:15
++++ src/ramlab/src/ramlab/molecules/H2.py	2026-09-28 21:16:15
+@@ -31,15 +31,20 @@
+     # D3_e = 0
+     # alpha3_e_1 = 0
+ 
++    @override
+     @classmethod
++    def _get_all_states(cls):
++        return State(J=np.arange(0, 15)).add_each(v=np.arange(0, 7))
++
++    @classmethod
+     @override
+     def _get_all_transition_states(cls) -> tuple[State, State]:
+         state_initial, state_final = super()._get_all_transition_states()
+ 
+         # Filter for 0<=v<=4 and 0<=J<=15
+         idx_valid = (
+-            (state_initial.v <= 4)
+-            & (state_final.v <= 4)
++            (state_initial.v <= 7)
++            & (state_final.v <= 7)
+             & (state_initial.J <= 15)
+             & (state_final.J <= 15)
+             & (state_initial.v >= 0)
+@@ -56,11 +61,15 @@
+     @classmethod
+     @override
+     def polarisability_mean(cls, transitions: Transitions) -> np.ndarray:
++        dv_more_than_4 = np.maximum(
++            0, np.maximum(transitions.final_v, transitions.initial_v) - 4
++        )
++
+         return h2_rovib_me.compute_batch(
+             "H2",
+-            transitions.initial_v,
++            transitions.initial_v - dv_more_than_4,
+             transitions.initial_J,
+-            transitions.final_v,
++            transitions.final_v - dv_more_than_4,
+             transitions.final_J,
+             532.083,
+             "nm",
+@@ -70,11 +79,15 @@
+     @classmethod
+     @override
+     def polarisability_anisotropy(cls, transitions):
++        dv_more_than_4 = np.maximum(
++            0, np.maximum(transitions.final_v, transitions.initial_v) - 4
++        )
++
+         return h2_rovib_me.compute_batch(
+             "H2",
+-            transitions.initial_v,
++            transitions.initial_v - dv_more_than_4,
+             transitions.initial_J,
+-            transitions.final_v,
++            transitions.final_v - dv_more_than_4,
+             transitions.final_J,
+             532.083,
+             "nm",
+diff -ruN --exclude __pycache__ --exclude *.egg-info --exclude build base/ramlab/src/ramlab/molecules/ab_initio_molecule2.py src/ramlab/src/ramlab/molecules/ab_initio_molecule2.py
+--- base/ramlab/src/ramlab/molecules/ab_initio_molecule2.py	2025-07-25 09:50:15
++++ src/ramlab/src/ramlab/molecules/ab_initio_molecule2.py	2026-09-28 21:12:14
+@@ -34,7 +34,7 @@
+         laser_wavelength: float,
+         polarisation: Polarisation = Polarisation.COMBINED,
+     ) -> float:
+-        print("Calculating cross-section")
++        # print("Calculating cross-section")
+         intensity = cls.crosssection_polarised(transitions)
+         return intensity.for_polarisation(polarisation)
+ 
+--- base/ramlab/pyproject.toml	2025-07-25 09:50:15
++++ src/ramlab/pyproject.toml	2026-03-10 14:35:02
+@@ -123,7 +123,7 @@
+ # For an analysis of this field vs pip's requirements files see:
+ # https://packaging.python.org/discussions/install-requires-vs-requirements/
+ dependencies = [
+-  "numpy", "pandas", "scipy", "lmfit", "sympy", "h2_rovib_me @ git+https://github.com/Brightsite-Plasmalab/H2-PolarizabilityMatrixElements", "tqdm", "ttictoc", "toddler", "wedme-plots", "labctl @ git+https://github.com/Brightsite-Plasmalab/labctl"
++  "numpy", "pandas", "scipy", "lmfit", "sympy", "h2_rovib_me @ git+https://github.com/Brightsite-Plasmalab/H2-PolarizabilityMatrixElements", "tqdm", "ttictoc", "toddler", "wedme-plots", "labctl @ git+https://github.com/Brightsite-Plasmalab/labctl", "py3nj", 
+ ]
+ 
+ # List additional groups of dependencies here (e.g. development

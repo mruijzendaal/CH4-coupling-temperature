@@ -2,8 +2,9 @@
 
     uv run reproduce.py            Figures 2-7, from the data in `data/` (about 30 s)
     uv run reproduce.py --model    Also re-run the chemical kinetic model: Table 1 and the
-                                   model results of Figure 7 (about 40 min). Requires
-                                   `uv sync --extra model` and the mechanism (see README.md).
+                                   model results of Figure 7 (15-35 min). Uses GRI-Mech
+                                   3.0 unless the chemistry set of the paper is
+                                   provided (see README.md).
 
 Results are written to `output/`.
 """
@@ -20,6 +21,7 @@ FIGURES = [
     "figures/fig2_raman_spectrum.py",
     "figures/fig3to6_parameter_scans.py",
     "figures/fig7_performance_vs_temperature.py",
+    "figures/raman_spectra.py",
 ]
 MODEL = [
     "model/bypass_sweep.py",

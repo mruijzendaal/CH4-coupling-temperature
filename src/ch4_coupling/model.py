@@ -5,8 +5,6 @@ continuously stirred tank reactor that receives all microwave power), while the 
 ("bypass") flows directly into the effluent volume. The core flows into the effluent as
 well, where both streams mix before the exhaust. The bypass fraction is the only free
 parameter: it determines the specific energy input, and hence the temperature, of the core.
-
-Requires the optional dependencies: `uv sync --extra model`.
 """
 
 import multiprocessing as mp
@@ -22,11 +20,11 @@ import toddler.physics.flow
 
 from ch4_coupling import DIR_MECHANISM
 
-# Chemistry set of Wang et al., Fuel 387, 134407 (2025). Its license does not allow
-# redistribution, so it has to be obtained from the authors (see README.md).
-MECHANISM_ORIGINAL = DIR_MECHANISM / "DLR_3.yaml"
-MECHANISM_SHA1 = "f0173275a81d0fa287b28fc1513fbccd28133e73"
-MECHANISM_CH = DIR_MECHANISM / "DLR_3_filtered_CH.yaml"
+# Chemistry set of Wang et al., Fuel 387, 134407 (2025), used for the results in the paper.
+# Its license does not allow redistribution, so it has to be obtained from the authors (see
+# README.md). Without it, the model falls back to GRI-Mech 3.0, which is included with Cantera.
+MECHANISM_DLR = DIR_MECHANISM / "DLR_3.yaml"
+MECHANISM_DLR_SHA1 = "f0173275a81d0fa287b28fc1513fbccd28133e73"
 
 # Default model parameters (Table 1)
 POWER = 700  # [W]
@@ -38,15 +36,29 @@ PRESSURE = 100e2  # [Pa]
 
 
 def get_mechanism() -> str:
-    """Path to the mechanism, reduced to the species that only contain C and H."""
-    if not MECHANISM_ORIGINAL.exists():
-        raise FileNotFoundError(
-            f"The chemistry set of Wang et al. was not found at {MECHANISM_ORIGINAL}. "
+    """Path to the mechanism, reduced to the species that only contain C and H.
+
+    Uses the chemistry set of Wang et al. if it is present in `mechanism/`, as in the paper.
+    Otherwise uses GRI-Mech 3.0, whose results differ from those in the paper.
+    """
+    if MECHANISM_DLR.exists():
+        original = MECHANISM_DLR
+    else:
+        original = next(Path(d) / "gri30.yaml" for d in ct.get_data_directories() if (Path(d) / "gri30.yaml").exists())
+        print(
+            f"WARNING: the chemistry set of Wang et al. was not found at {MECHANISM_DLR}; using "
+            "GRI-Mech 3.0 instead. The model results will differ from those in the paper. "
             "See README.md for how to obtain it."
         )
-    if not MECHANISM_CH.exists():
-        filter_mechanism(MECHANISM_ORIGINAL, MECHANISM_CH, elements=["C", "H"])
-    return str(MECHANISM_CH)
+    reduced = DIR_MECHANISM / f"{original.stem}_filtered_CH.yaml"
+    if not reduced.exists():
+        filter_mechanism(original, reduced, elements=["C", "H"])
+    return str(reduced)
+
+
+def mechanism_name(mechanism: str) -> str:
+    """Short name of a mechanism returned by `get_mechanism()`: "DLR_3" or "gri30"."""
+    return Path(mechanism).stem.removesuffix("_filtered_CH")
 
 
 def filter_mechanism(input_file: Path, output_file: Path, elements: list[str]):
