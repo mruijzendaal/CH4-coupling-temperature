@@ -98,6 +98,15 @@ relative uncertainty `<species>_out_unc_rel`.
 | `SER_CH4_conv_kJpmol` | kJ/mol | Energy per converted mole of CH4 |
 | `selectivity_C2H2`, `selectivity_C2H4`, `selectivity_Clack` | – | Carbon selectivity of the converted CH4 |
 
+## `gc_reports/`
+
+The reports printed by the gas chromatograph (Agilent 990 Micro GC) for every injection, from
+which `gc_results.csv` was calculated: chromatograms of both channels, retention times, peak
+areas and concentrations. One directory per run, with 5 injections each (`Rep1`–`Rep5`, file
+names start with the acquisition time). Directories ending in `_blank` hold the blank
+measurements used for background correction; run 8 has none. The blank directory of run 3
+contains the blank of run 1, which was used for run 3 as well.
+
 ## `raman_spectrum_fig2.csv` and `raman_spectrum_fig2.json`
 
 The spectrum shown in Figure 2 (700 W, 50 mbar, 4 slm H2, 6 slm CH4; measured in an earlier

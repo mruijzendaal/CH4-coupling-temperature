@@ -10,7 +10,7 @@ authors:
 license: MIT
 version: "1.0.0"
 # doi: add the Zenodo concept DOI here after the first release
-repository-code: "https://github.com/Brightsite-Plasmalab/CH4-coupling-temperature-performance"
+repository-code: "https://github.com/mruijzendaal/CH4-coupling-temperature-performance"
 keywords:
   - methane coupling
   - microwave plasma

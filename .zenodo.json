@@ -19,7 +19,7 @@
   ],
   "related_identifiers": [
     {
-      "identifier": "https://github.com/Brightsite-Plasmalab/CH4-coupling-temperature-performance",
+      "identifier": "https://github.com/mruijzendaal/CH4-coupling-temperature-performance",
       "relation": "isSupplementTo",
       "resource_type": "software"
     }
