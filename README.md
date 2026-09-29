@@ -1,7 +1,6 @@
 [![python](https://img.shields.io/badge/Python-3.13-3776AB.svg?style=flat&logo=python&logoColor=white)](https://www.python.org)
 [![Code: MIT](https://img.shields.io/badge/Code-MIT-blue.svg)](LICENSE)
 [![Data: CC BY 4.0](https://img.shields.io/badge/Data-CC%20BY%204.0-lightgrey.svg)](data/LICENSE)
-[![reproduce](https://github.com/mruijzendaal/CH4-coupling-temperature-performance/actions/workflows/reproduce.yml/badge.svg)](https://github.com/mruijzendaal/CH4-coupling-temperature-performance/actions/workflows/reproduce.yml)
 [![ORCID](https://img.shields.io/badge/ORCID-0009--0008--1124--1420-A6CE39?style=flat&logo=orcid&logoColor=white)](https://orcid.org/0009-0008-1124-1420)
 
 # Methane coupling performance and in situ gas temperature in a microwave plasma

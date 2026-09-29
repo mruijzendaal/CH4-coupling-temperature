@@ -1,11 +1,10 @@
 name: reproduce
 
-# Regenerates all figures from the data, to check that the repository still reproduces them.
+# Regenerates all figures from the data on a clean machine, to check that the repository still
+# reproduces them. Runs only when started manually: Actions tab > reproduce > Run workflow.
 # The chemical kinetic model is not run here: its chemistry set may not be redistributed.
 
 on:
-  push:
-  pull_request:
   workflow_dispatch:
 
 jobs:
