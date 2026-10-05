@@ -1,9 +1,33 @@
 """Load the measurement data in `data/` into one table with a row per experimental run."""
 
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 
 from ch4_coupling import DIR_DATA
+
+DIR_RAW = DIR_DATA / "raw"
+
+
+def run_dir(run_id: int) -> Path:
+    """Directory with the data of one run, e.g. `data/raw/12_500W_6H2_4CH4_3Ar_100mbar`."""
+    (d,) = DIR_RAW.glob(f"{run_id:02d}_*")
+    return d
+
+
+def load_temperature_profile(run_id: int) -> pd.DataFrame:
+    """Radial temperature profile of one run: columns `r_mm`, `T_K` and `T_err_K` (1 sigma)."""
+    return pd.read_csv(run_dir(run_id) / "temperature_profile.csv")
+
+
+def load_raman_spectra(run_id: int) -> dict[float, pd.DataFrame]:
+    """Raman spectra behind the temperature profile of one run, by radial position [mm]
+    (see data/README.md)."""
+    profile = load_temperature_profile(run_id)
+    return {
+        r_mm: pd.read_csv(run_dir(run_id) / f"raman_spectrum_r{r_mm:02.0f}mm.csv") for r_mm in profile["r_mm"]
+    }
 
 
 def load_runs() -> pd.DataFrame:
@@ -13,18 +37,10 @@ def load_runs() -> pd.DataFrame:
     temperature profile as arrays; `T_max` is the peak temperature of that profile and
     `T_max_err` its (1 sigma) fit uncertainty.
     """
-    raman = pd.read_csv(DIR_DATA / "raman_temperature_profiles.csv")
-    gc = pd.read_csv(DIR_DATA / "gc_results.csv")
-
-    conditions = ["run_id", "power_W", "pressure_mbar", "H2_in_slm", "CH4_in_slm"]
-    profiles = pd.DataFrame(
-        [
-            {**dict(zip(conditions, key)), **{c: group[c].to_numpy() for c in ["r_mm", "T_K", "T_err_K"]}}
-            for key, group in raman.groupby(conditions)
-        ]
-    )
-    df = profiles.merge(gc, on=conditions, how="inner", validate="one_to_one")
-    assert len(df) == len(profiles) == len(gc), "Raman and GC runs do not match"
+    df = pd.read_csv(DIR_DATA / "gc_results.csv").sort_values("run_id", ignore_index=True)
+    profiles = [load_temperature_profile(run_id) for run_id in df["run_id"]]
+    for column in ["r_mm", "T_K", "T_err_K"]:
+        df[column] = [p[column].to_numpy() for p in profiles]
 
     df["total_flow_slm"] = df["H2_in_slm"] + df["CH4_in_slm"]
     df["CH4_pct"] = df["CH4_in_slm"] / df["total_flow_slm"] * 100
@@ -52,8 +68,3 @@ def load_model_sweep():
         grid[column] = sweep[column].to_numpy().reshape(len(pressures), -1)
     return grid
 
-
-def load_raman_spectra() -> pd.DataFrame:
-    """Raman spectra behind every temperature in `raman_temperature_profiles.csv`: one row per
-    run, radial position and wavelength (see data/README.md)."""
-    return pd.read_csv(DIR_DATA / "raman_spectra.csv")

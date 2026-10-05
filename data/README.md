@@ -1,11 +1,24 @@
 # Data
 
-All data are plain-text CSV (comma-separated, header row, `.` as decimal separator) or JSON.
-They are licensed under [CC BY 4.0](LICENSE).
+The data are plain-text CSV (comma-separated, header row, `.` as decimal separator), JSON, and
+the PDF reports of the gas chromatograph. They are licensed under [CC BY 4.0](LICENSE).
 
 The measurements were done in a forward-vortex microwave plasma reactor (26 mm inner diameter
 quartz tube, 2.45 GHz) fed with CH4/H2 mixtures; see Section 2 of the paper. Each experimental
-condition is a *run*, identified by `run_id`. The same `run_id` identifies a run in all files.
+condition is a *run*, identified by `run_id`.
+
+```
+raw/<run>/                      One directory per run, e.g. 12_500W_6H2_4CH4_3Ar_100mbar
+    temperature_profile.csv     Radial gas temperature profile from Raman scattering
+    raman_spectrum_r<RR>mm.csv  The Raman spectrum behind each temperature, at radius RR mm
+    gc_reports/                 GC reports of the exhaust (and of the blank, in blank/)
+gc_results.csv                  Exhaust composition and performance metrics of all runs
+raman_spectrum_fig2.csv/.json   The spectrum of Figure 2
+model/bypass_sweep.csv          Results of the chemical kinetic model
+```
+
+Run directories are named `<run_id>_<power>W_<H2>H2_<CH4>CH4_<Ar>Ar_<pressure>mbar`, with the
+flow rates in slm (Ar is the GC internal standard, see below).
 
 | Run | Power [W] | Pressure [mbar] | H2 [slm] | CH4 [slm] | Used in figure |
 |----:|----------:|----------------:|---------:|----------:|----------------|
@@ -28,35 +41,28 @@ condition is a *run*, identified by `run_id`. The same `run_id` identifies a run
 | 18  | 500 | 50  | 6  | 4  | 5, 7 |
 
 Run 7 (700 W, 150 mbar, 6 slm H2, 4 slm CH4) was excluded from the analysis; its conditions
-were repeated in run 10.
+were repeated in run 10. Its data are not included.
 
-## `raman_temperature_profiles.csv`
+## `raw/<run>/temperature_profile.csv`
 
-Gas temperature from Raman scattering on H2, at several radial positions per run. One row per
-run and radial position.
+Gas temperature from Raman scattering on H2, at several radial positions. These are the
+temperatures used in the paper.
 
 | Column | Unit | Description |
 |--------|------|-------------|
-| `run_id` | | Run identifier |
-| `power_W` | W | Absorbed microwave power |
-| `pressure_mbar` | mbar | Reactor pressure |
-| `H2_in_slm` | slm | H2 feed flow rate |
-| `CH4_in_slm` | slm | CH4 feed flow rate |
 | `r_mm` | mm | Radial position of the measurement, relative to the tube axis |
 | `T_K` | K | Gas temperature, from a fit of the polarization-resolved Raman spectrum (Section 2.2) |
 | `T_err_K` | K | 1σ uncertainty of `T_K`, from the fit |
 
-## `raman_spectra.csv`
+## `raw/<run>/raman_spectrum_r<RR>mm.csv`
 
-The spectra behind every temperature in `raman_temperature_profiles.csv`: one row per run,
-radial position and wavelength pixel (84 spectra of 489 pixels, 672–685 nm). Each spectrum is
-the median over the camera frames recorded at that position. The fit follows Eq. 1 of the paper:
+The spectrum behind the temperature at radial position `RR` mm: one row per wavelength pixel
+(489 pixels, 672–685 nm). Each spectrum is the median over the camera frames recorded at that
+position. The fit follows Eq. 1 of the paper:
 `I_fit = I_bg + (simulated H2 Raman spectrum at temperature T)`.
 
 | Column | Unit | Description |
 |--------|------|-------------|
-| `run_id` | | Run identifier |
-| `r_mm` | mm | Radial position |
 | `wavelength_nm` | nm | Wavelength, after the wavelength-axis correction of the fit |
 | `I_raw` | a.u. | Measured spectrum in vertical (⟂) polarization: Raman + non-Raman signal, normalized to its maximum |
 | `I_bg` | a.u. | Non-Raman background: the measured horizontal (∥) spectrum, normalized to its maximum and scaled by the fitted background amplitude |
@@ -67,8 +73,15 @@ the median over the camera frames recorded at that position. The fit follows Eq.
 | `I_par_counts` | counts | Measured ∥ spectrum before normalization, on the same pixels |
 
 These spectra were exported by refitting the raw data (`processing/process_raman_2026.py`); the
-refitted temperatures agree with `raman_temperature_profiles.csv` to within 0.01σ (at most 2 K).
-The temperatures in `raman_temperature_profiles.csv` are the ones used in the paper.
+refitted temperatures agree with `temperature_profile.csv` to within 0.01σ (at most 2 K).
+
+## `raw/<run>/gc_reports/`
+
+The reports printed by the gas chromatograph (Agilent 990 Micro GC) for every injection, from
+which `gc_results.csv` was calculated: chromatograms of both channels, retention times, peak
+areas and concentrations. There are 5 injections per run (`Rep1`–`Rep5`); file names start
+with the acquisition time. `blank/` holds the blank measurement used for background correction;
+run 8 has none. The blank of run 3 is the blank of run 1, which was used for run 3 as well.
 
 ## `gc_results.csv`
 
@@ -82,7 +95,10 @@ relative uncertainty `<species>_out_unc_rel`.
 
 | Column | Unit | Description |
 |--------|------|-------------|
-| `run_id`, `power_W`, `pressure_mbar`, `H2_in_slm`, `CH4_in_slm` | | As above |
+| `run_id` | | Run identifier |
+| `power_W` | W | Absorbed microwave power |
+| `pressure_mbar` | mbar | Reactor pressure |
+| `H2_in_slm`, `CH4_in_slm` | slm | H2 and CH4 feed flow rates |
 | `Ar_in_slm` | slm | Argon internal standard flow rate |
 | `<species>_out_slm` | slm | Outlet flow rate of H2, Ar, CH4, C2H2, C2H4, C2H6 and C3H6 (Eq. 2) |
 | `conversion_CH4` | – | Fraction of the CH4 feed that was converted |
@@ -97,15 +113,6 @@ relative uncertainty `<species>_out_unc_rel`.
 | `SER_C2H4_kWhpkg`, `SER_H2_kWhpkg` | kWh/kg | As above, for C2H4 and H2 |
 | `SER_CH4_conv_kJpmol` | kJ/mol | Energy per converted mole of CH4 |
 | `selectivity_C2H2`, `selectivity_C2H4`, `selectivity_Clack` | – | Carbon selectivity of the converted CH4 |
-
-## `gc_reports/`
-
-The reports printed by the gas chromatograph (Agilent 990 Micro GC) for every injection, from
-which `gc_results.csv` was calculated: chromatograms of both channels, retention times, peak
-areas and concentrations. One directory per run, with 5 injections each (`Rep1`–`Rep5`, file
-names start with the acquisition time). Directories ending in `_blank` hold the blank
-measurements used for background correction; run 8 has none. The blank directory of run 3
-contains the blank of run 1, which was used for run 3 as well.
 
 ## `raman_spectrum_fig2.csv` and `raman_spectrum_fig2.json`
 

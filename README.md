@@ -38,7 +38,8 @@ cell by cell, like a notebook. Select the `.venv` interpreter after running `uv 
 | Model results in Fig. 7 | `model/bypass_sweep.py` | `model/bypass_sweep_<mechanism>.csv` |
 
 ```
-data/          Measurement data and model results (CSV); see data/README.md
+data/          Measurement data and model results; see data/README.md
+    raw/<run>/   Per run: temperature profile, Raman spectra and GC reports
 figures/       One script per figure
 model/         Chemical kinetic model runs (Table 1, Fig. 7)
 src/ch4_coupling/

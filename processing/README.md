@@ -10,14 +10,14 @@ request) and in-house analysis packages.
 | `process_raman_2026.py` | Raw Raman spectra of the radial scans (Andor `.sif`) | `99_results_raman.pkl` (temperatures and spectra) | [ramlab](https://github.com/Brightsite-Plasmalab/ramlab), [labctl](https://github.com/Brightsite-Plasmalab/labctl) |
 | `process_raman_2025.py` | Raw Raman spectra of the Figure 2 campaign | `Raman.pkl` | ramlab, labctl |
 | `process_gc_2026.py` | Raw GC results (`.rslt`) and calibration method (`.met`) | `99_results_gc.pkl` | gaschrom (not public) |
-| `export_processed_data.py` | The files above, and the model results | `../data/*` | this package |
+| `export_processed_data.py` | The files above, the GC reports, and the model results | `../data/*` | this package |
 
 The `labctl` package on PyPI is an unrelated project; install the one linked above.
 
 ## Environment for the Raman processing
 
-The temperatures in `data/raman_temperature_profiles.csv` were produced on 28 May 2026 with
-development versions of the in-house packages. `data/raman_spectra.csv` was exported later by
+The temperatures in `data/raw/<run>/temperature_profile.csv` were produced on 28 May 2026 with
+development versions of the in-house packages. The spectra (`data/raw/<run>/raman_spectrum_r<RR>mm.csv`) were exported later by
 refitting the raw data in a reconstruction of that environment, which reproduces the published
 temperatures to within 0.01σ (at most 2 K, median 0.015 K). To rebuild it:
 

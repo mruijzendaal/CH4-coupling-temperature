@@ -1,7 +1,7 @@
 """Fit the gas temperature to the polarization-resolved Raman spectra of the radial scans.
 
 Provenance only: this script documents how the temperature profiles in
-`data/raman_temperature_profiles.csv` were obtained from the raw spectra. It requires the raw
+`data/raw/<run>/temperature_profile.csv` were obtained from the raw spectra. It requires the raw
 Andor .sif files of the measurement campaign of 16 April 2026 (not included in this repository,
 available from the author on request) and the in-house packages
     ramlab   https://github.com/Brightsite-Plasmalab/ramlab       (Raman spectrum simulation and fitting, [31])
@@ -11,7 +11,7 @@ Note that the `labctl` package on PyPI is an unrelated project.
 Usage:
     python processing/process_raman_2026.py /path/to/260416_1d /path/to/output_dir
 Writes `99_results_raman.pkl` into the output directory, which `export_processed_data.py`
-converts to `data/raman_temperature_profiles.csv` and `data/raman_spectra.csv`.
+converts to `data/raw/<run>/temperature_profile.csv` and `raman_spectrum_r<RR>mm.csv`.
 """
 
 import sys

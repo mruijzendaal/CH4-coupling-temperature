@@ -5,19 +5,26 @@ reproduce the figures, and it cannot be run without the original working directo
 of the author (which contains the pickled intermediate results listed below).
 
 Usage:
-    uv run processing/export_processed_data.py /path/to/original/CH4_H2 [/path/to/refit/99_results_raman.pkl]
+    uv run processing/export_processed_data.py /path/to/original/CH4_H2 /path/to/refit/99_results_raman.pkl
 
 Inputs (relative to the original working directory):
     experiment_2026/260416_1d/99_results_raman.pkl   Raman temperature profiles (process_raman_2026.py)
     experiment_2026/260416_1d/GC/99_results_gc.pkl   GC analysis results (process_gc_2026.py)
+    experiment_2026/260416_1d/GC/*.rslt/*_MCR.pdf    GC reports of every injection
     results_processed/Raman.pkl                      2025 Raman fits, source of the Fig. 2 spectrum
     model_bypass_sweep_C2H2_2_20.pkl                 Model sweep (model/bypass_sweep.py)
-and, optionally, the output of a refit with the current `process_raman_2026.py`, which also
-contains the spectra (`data/raman_spectra.csv`).
+and the output of a refit with the current `process_raman_2026.py`, which also contains the
+spectra.
+
+Per run, `data/raw/<run>/` gets the temperature profile, the spectrum at every radial position
+and the GC reports. Run directories are named like the GC measurements, e.g.
+`12_500W_6H2_4CH4_3Ar_100mbar`.
 """
 
 import json
 import pickle
+import re
+import shutil
 import sys
 from pathlib import Path
 
@@ -25,6 +32,7 @@ import numpy as np
 import pandas as pd
 
 DIR_DATA = Path(__file__).resolve().parents[1] / "data"
+DIR_RAW = DIR_DATA / "raw"
 
 # Run 07 was excluded from the analysis; its conditions were repeated in run 10.
 EXCLUDED_RUNS = [7]
@@ -32,29 +40,27 @@ EXCLUDED_RUNS = [7]
 GC_SPECIES = ["H2", "Ar", "CH4", "C2H2", "C2H4", "C2H6", "C3H6"]
 
 
+def run_dirs(dir_orig: Path) -> dict[int, Path]:
+    """Output directory of every used run, named like its GC measurement."""
+    df = pd.read_pickle(dir_orig / "experiment_2026/260416_1d/GC/99_results_gc.pkl")
+    dirs = {int(path.split("_")[0]): DIR_RAW / path for path in df["path"]}
+    return {run_id: d for run_id, d in sorted(dirs.items()) if run_id not in EXCLUDED_RUNS}
+
+
 def export_raman_profiles(dir_orig: Path):
+    """`raw/<run>/temperature_profile.csv`: the temperatures used in the paper."""
+    dirs = run_dirs(dir_orig)
     df = pd.read_pickle(dir_orig / "experiment_2026/260416_1d/99_results_raman.pkl")
-    rows = []
     for _, run in df.iterrows():
         run_id = int(run["path"].split("_")[0])
         if run_id in EXCLUDED_RUNS:
             continue
-        for r, T, T_err in zip(run["x"], run["T"], run["T_err"]):
-            rows.append(
-                {
-                    "run_id": run_id,
-                    "power_W": run["P"],
-                    "pressure_mbar": run["p"],
-                    "H2_in_slm": run["slmH2"],
-                    "CH4_in_slm": run["slmCH4"],
-                    "r_mm": r,
-                    "T_K": round(float(T), 3),
-                    "T_err_K": round(float(T_err), 3),
-                }
-            )
-    out = pd.DataFrame(rows).sort_values(["run_id", "r_mm"])
-    out.to_csv(DIR_DATA / "raman_temperature_profiles.csv", index=False)
-    print(f"Raman: {out['run_id'].nunique()} runs, {len(out)} points")
+        profile = pd.DataFrame(
+            {"r_mm": run["x"], "T_K": np.round(run["T"], 3), "T_err_K": np.round(run["T_err"], 3)}
+        ).sort_values("r_mm")
+        dirs[run_id].mkdir(parents=True, exist_ok=True)
+        profile.to_csv(dirs[run_id] / "temperature_profile.csv", index=False)
+    print(f"Raman: {len(dirs)} temperature profiles")
 
 
 def export_gc_results(dir_orig: Path):
@@ -131,40 +137,54 @@ def export_model_sweep(dir_orig: Path):
     print(f"Model: {len(out)} cases, {out['T_core_K'].isna().sum()} failed")
 
 
-def export_raman_spectra(f_refit: Path):
-    """Spectra at every radial position of every run, from the output of process_raman_2026.py."""
+def export_raman_spectra(dir_orig: Path, f_refit: Path):
+    """`raw/<run>/raman_spectrum_r<RR>mm.csv`: the spectrum at every radial position, from the
+    output of process_raman_2026.py."""
+    dirs = run_dirs(dir_orig)
     df = pd.read_pickle(f_refit)
-    parts = []
+    n = 0
     for _, run in df.iterrows():
         run_id = int(run["path"].split("_")[0])
         for r_mm, s in run["spectra"].items():
-            parts.append(
-                pd.DataFrame(
-                    {
-                        "run_id": run_id,
-                        "r_mm": float(r_mm),
-                        "wavelength_nm": s["wavelength_nm"],
-                        "I_raw": s["I_perp"],
-                        "I_bg": s["I_bg"],
-                        "I_bg_removed": s["I_perp"] - s["I_bg"],
-                        "I_fit": s["I_fit"],
-                        "I_fit_bg_removed": s["I_fit"] - s["I_bg"],
-                        "I_perp_counts": s["I_perp_counts"],
-                        "I_par_counts": s["I_par_counts"],
-                    }
-                )
-            )
-    out = pd.concat(parts).sort_values(["run_id", "r_mm", "wavelength_nm"], kind="stable")
-    out.to_csv(DIR_DATA / "raman_spectra.csv", index=False, float_format="%.6g")
-    print(f"Spectra: {out.groupby(['run_id', 'r_mm']).ngroups} spectra, {len(out)} rows")
+            spectrum = pd.DataFrame(
+                {
+                    "wavelength_nm": s["wavelength_nm"],
+                    "I_raw": s["I_perp"],
+                    "I_bg": s["I_bg"],
+                    "I_bg_removed": s["I_perp"] - s["I_bg"],
+                    "I_fit": s["I_fit"],
+                    "I_fit_bg_removed": s["I_fit"] - s["I_bg"],
+                    "I_perp_counts": s["I_perp_counts"],
+                    "I_par_counts": s["I_par_counts"],
+                }
+            ).sort_values("wavelength_nm", kind="stable")
+            spectrum.to_csv(dirs[run_id] / f"raman_spectrum_r{float(r_mm):02.0f}mm.csv", index=False, float_format="%.6g")
+            n += 1
+    print(f"Spectra: {n}")
+
+
+def export_gc_reports(dir_orig: Path):
+    """`raw/<run>/gc_reports/` (and `gc_reports/blank/`): the GC report of every injection."""
+    dirs = run_dirs(dir_orig)
+    n = 0
+    for f in sorted((dir_orig / "experiment_2026/260416_1d/GC").glob("*.rslt/*_MCR.pdf")):
+        name = f.parent.name.removesuffix(".rslt")
+        run_id = int(name.split("_")[0])
+        if run_id not in dirs:
+            continue
+        m = re.match(r"(\d{4}-\d\d-\d\d) (\d\d-\d\d-\d\d) \(GMT \+02-00\).*-Rep(\d+)_\d+_MCR\.pdf", f.name)
+        dest = dirs[run_id] / "gc_reports" / ("blank" if name.endswith("_blank") else "")
+        dest.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(f, dest / f"{m[1]}_{m[2]}_Rep{m[3]}.pdf")
+        n += 1
+    print(f"GC reports: {n}")
 
 
 if __name__ == "__main__":
     dir_orig = Path(sys.argv[1])
     export_raman_profiles(dir_orig)
+    export_raman_spectra(dir_orig, Path(sys.argv[2]))
+    export_gc_reports(dir_orig)
     export_gc_results(dir_orig)
     export_raman_spectrum(dir_orig)
     export_model_sweep(dir_orig)
-    if len(sys.argv) > 2:
-        # Output of `process_raman_2026.py`, which also contains the spectra
-        export_raman_spectra(Path(sys.argv[2]))
