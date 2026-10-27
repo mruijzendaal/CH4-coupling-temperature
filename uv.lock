@@ -110,7 +110,7 @@ requires-dist = [
     { name = "pyyaml", specifier = "==6.0.3" },
     { name = "scipy", specifier = "==1.17.0" },
     { name = "toddler", specifier = "==0.1.1" },
-    { name = "tqdm" },
+    { name = "tqdm", specifier = "==4.70.1" },
     { name = "wedme-plots", specifier = "==2.0.6" },
     { name = "yamlcore", specifier = "==0.0.4" },
 ]

@@ -15,7 +15,7 @@ dependencies = [
     "pyyaml==6.0.3",
     "scipy==1.17.0",
     "toddler==0.1.1",
-    "tqdm",
+    "tqdm==4.70.1",
     "wedme-plots==2.0.6",
     "yamlcore==0.0.4",
 ]
