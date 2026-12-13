@@ -3,7 +3,7 @@
 [![Data: CC BY 4.0](https://img.shields.io/badge/Data-CC%20BY%204.0-lightgrey.svg)](data/LICENSE)
 [![ORCID](https://img.shields.io/badge/ORCID-0009--0008--1124--1420-A6CE39?style=flat&logo=orcid&logoColor=white)](https://orcid.org/0009-0008-1124-1420)
 
-# Methane coupling performance and in situ gas temperature in a microwave plasma
+# Understanding methane coupling performance in microwave plasma from in situ gas temperature measurements
 
 Data and code to reproduce all figures and tables of:
 
@@ -28,7 +28,7 @@ Without uv, use Python 3.13 and a virtual environment:
 ```bash
 python3.13 -m venv .venv
 source .venv/bin/activate    # Windows: .venv\Scripts\activate
-pip install .
+pip install -e .
 python reproduce.py
 ```
 
@@ -89,9 +89,12 @@ the slowest cases succeed depends slightly on the machine and its load (about 2%
 
 ## Data
 
-The measurement data are described in [data/README.md](data/README.md). The files in `data/`
-were exported from the analysis of the raw spectra and chromatograms; the scripts in
-`processing/` document how. The raw data are available from the author on request.
+The measurement data are described in [data/README.md](data/README.md). For every run,
+`data/raw/<run>/` contains the radial temperature profile, the fitted Raman spectra and the
+reports printed by the gas chromatograph. These and the other files in `data/` were exported
+from the analysis of the original measurement files; the scripts in `processing/` document how.
+The original measurement files (Andor `.sif` spectra and GC `.rslt` results) are available from
+the author on request.
 
 ## Citation
 

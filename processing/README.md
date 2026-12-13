@@ -2,8 +2,9 @@
 
 These scripts document how the files in `../data/` were obtained from the raw measurement data.
 They are **not needed to reproduce the figures**, and they cannot be run from this repository
-alone: they need the raw spectra and chromatograms (available from the author on
-request) and in-house analysis packages.
+alone: they need the original measurement files (Andor `.sif` spectra and GC `.rslt` results,
+available from the author on request) and in-house analysis packages. The exported spectra and
+the printed GC reports are included in `data/raw/<run>/`.
 
 | Script | Input | Output | Requires |
 |--------|-------|--------|----------|
