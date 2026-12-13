@@ -9,7 +9,7 @@ authors:
     affiliation: "Circular Chemical Engineering, Maastricht University"
 license: MIT
 version: "1.0.0"
-# doi: add the Zenodo concept DOI here after the first release
+doi: "10.5281/zenodo.25159957"
 repository-code: "https://github.com/mruijzendaal/CH4-coupling-temperature"
 keywords:
   - methane coupling

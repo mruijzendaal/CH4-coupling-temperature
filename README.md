@@ -2,6 +2,7 @@
 [![Code: MIT](https://img.shields.io/badge/Code-MIT-blue.svg)](LICENSE)
 [![Data: CC BY 4.0](https://img.shields.io/badge/Data-CC%20BY%204.0-lightgrey.svg)](data/LICENSE)
 [![ORCID](https://img.shields.io/badge/ORCID-0009--0008--1124--1420-A6CE39?style=flat&logo=orcid&logoColor=white)](https://orcid.org/0009-0008-1124-1420)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25159957.svg)](https://doi.org/10.5281/zenodo.25159957)
 
 # Understanding methane coupling performance in microwave plasma from in situ gas temperature measurements
 
@@ -98,7 +99,8 @@ the author on request.
 
 ## Citation
 
-If you use this data or code, please cite the article and this dataset. See
+If you use this data or code, please cite the article and this dataset
+([doi:10.5281/zenodo.25159957](https://doi.org/10.5281/zenodo.25159957)). See
 [CITATION.cff](CITATION.cff), or use "Cite this repository" on GitHub.
 
 ## License
